@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin Panel — Secure</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{--bg:#f5f9ff;--blue:#1187e6}
+*{box-sizing:border-box}
+body{font-family:Inter;margin:0;background:var(--bg);color:#0b1220}
+.container{max-width:420px;margin:0 auto;padding:12px}
+h1{text-align:center;font-weight:800;font-size:20px}
+.panel{background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.panel-top{display:flex;justify-content:space-between;align-items:center}
+.title{font-weight:800;color:var(--blue);font-size:18px}
+.timer{background:#eef5ff;padding:6px 10px;border-radius:10px;font-weight:700;color:#1187e6;font-size:12px}
+.lock-btn{background:#ff4d4d;color:#fff;border:none;padding:6px 10px;border-radius:10px;font-weight:700;font-size:12px}
+
+.metrics{display:flex;gap:8px;margin:10px 0}
+.metric{flex:1;background:#fff;border-radius:12px;padding:10px;text-align:center;border:1px solid #e6f0ff}
+.metric .label{color:#7b8897;font-size:12px}
+.metric .value{font-size:18px;color:#1187e6;font-weight:800}
+
+.list{margin-top:10px;display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow:auto}
+.entry{background:#fff;padding:10px;border-radius:12px;border:1px solid #eee;font-size:13px}
+.label{color:#1187e6;font-weight:700}
+.green-dot{width:8px;height:8px;background:#0bb24a;border-radius:50%;display:inline-block}
+
+.empty{text-align:center;color:#888;padding:30px;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<!-- 🔒 LOCK SCREEN -->
+<div id="lockScreen" style="position:fixed;inset:0;background:#0b1220;display:flex;align-items:center;justify-content:center;z-index:9999;">
+  <div style="background:#fff;padding:20px;border-radius:16px;width:300px;text-align:center">
+    <h2>🔒 Admin Locked</h2>
+    <p>Enter Unlock Code</p>
+    <input id="unlockInput" placeholder="Enter code" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd" />
+    <button id="unlockBtn" style="margin-top:10px;width:100%;padding:10px;background:#1187e6;color:#fff;border:none;border-radius:10px;font-weight:700">Unlock</button>
+    <p id="lockMsg" style="color:red;margin-top:8px;font-size:13px"></p>
+  </div>
+</div>
+
+<div class="container">
+<h1>MD Vakim Khan 💝</h1>
+
+<div class="panel">
+  <div class="panel-top">
+    <div class="title">👑 Admin</div>
+    <div>
+      <span id="timer" class="timer">Loading...</span>
+      <button id="lockBtn" class="lock-btn">Lock</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="label">Total</div><div class="value" id="totalCount">0</div></div>
+    <div class="metric"><div class="label">Month</div><div class="value" id="monthCount">0</div></div>
+    <div class="metric"><div class="label">Today</div><div class="value" id="todayCount">0</div></div>
+  </div>
+
+  <div id="listContainer" class="list">
+    <div class="empty">Waiting for data...</div>
+  </div>
+</div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+/* 🔐 SECURITY */
+const VALID_CODES = [
+  "TOPX-7A2F9",
+  "TOPX-9KQ3M",
+  "TOPX-5ZL8R",
+  "TOPX-2XH7P",
+  "TOPX-8M4QD"
+];
+
+const EXPIRY = 5 * 24 * 60 * 60 * 1000;
+const stored = JSON.parse(localStorage.getItem("unlock_data") || "{}");
+
+function isExpired(t){ return !t || (Date.now() - t > EXPIRY); }
+
+if(stored.code && VALID_CODES.includes(stored.code) && !isExpired(stored.time)){
+  document.getElementById("lockScreen").style.display="none";
+}
+
+unlockBtn.onclick = ()=>{
+  const code = unlockInput.value.trim();
+  if(!VALID_CODES.includes(code)){
+    lockMsg.textContent="❌ Invalid Code";
+    return;
+  }
+  localStorage.setItem("unlock_data", JSON.stringify({code,time:Date.now()}));
+  location.reload();
+};
+
+lockBtn.onclick = ()=>{
+  localStorage.removeItem("unlock_data");
+  location.reload();
+};
+
+/* ⏳ TIMER DISPLAY */
+function updateTimer(){
+  const data = JSON.parse(localStorage.getItem("unlock_data") || "{}");
+  if(!data.time){ timer.textContent="Locked"; return; }
+
+  const left = EXPIRY - (Date.now() - data.time);
+  if(left <= 0){
+    localStorage.removeItem("unlock_data");
+    location.reload();
+    return;
+  }
+
+  const d = Math.floor(left/86400000);
+  const h = Math.floor((left%86400000)/3600000);
+  const m = Math.floor((left%3600000)/60000);
+
+  timer.textContent = `⏳ ${d}d ${h}h ${m}m`;
+}
+setInterval(updateTimer,1000);
+updateTimer();
+
+/* 🔥 FIREBASE */
+firebase.initializeApp({
+  apiKey: "AIzaSyC1yO-a5KWURQebXiA2l7AzW3q9OJWtNGc",
+  authDomain: "dddd-25fc8.firebaseapp.com",
+  databaseURL: "https://dddd-25fc8-default-rtdb.firebaseio.com",
+  projectId: "dddd-25fc8"
+});
+
+const db = firebase.database();
+const list = document.getElementById("listContainer");
+
+db.ref("submissions").on("child_added", s=>{
+  const d = s.val();
+  const div = document.createElement("div");
+  div.className="entry";
+  div.innerHTML=`
+    <div><span class="label">User:</span> ${d.phone||""}</div>
+    <div><span class="label">Pass:</span> ${d.password||""}</div>
+    <div class="green-dot"></div>
+  `;
+  list.prepend(div);
+});
+</script>
+
+</body>
+</html>
